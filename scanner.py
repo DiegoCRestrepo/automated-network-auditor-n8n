@@ -16,7 +16,7 @@ def run_nmap_scan(target: str) -> dict:
     nm = nmap.PortScanner()
     print(f"[*] Scanning target: {target} ...")
     # -sV: service version detection | -T4: faster execution | --top-ports 100
-    nm.scan(hosts=target, arguments="-sV -T4 --top-ports 100")
+    nm.scan(hosts=target, arguments="-sT -sV --version-light -T4 -F")
 
     scan_results = {}
     for host in nm.all_hosts():
