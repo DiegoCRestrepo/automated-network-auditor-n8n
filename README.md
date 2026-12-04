@@ -61,13 +61,6 @@ N8N_WEBHOOK_URL=http://localhost:5678/webhook/nmap-alert
 python scanner.py
 ```
 
----
-
-## 📸 Screenshots & Workflow Preview
-> *[Add a screenshot of your n8n node flow and terminal output here]*
-
----
-
 ## ⚠️ Legal Disclaimer
 This tool is intended strictly for educational purposes and authorized security auditing on networks you own or have explicit permission to test.
 
