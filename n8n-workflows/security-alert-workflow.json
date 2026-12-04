@@ -11,7 +11,7 @@
       "name": "Webhook Nmap Alert",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position":,
+      "position": [240, 300],
       "webhookId": "nmap-security-webhook"
     },
     {
