@@ -1,0 +1,118 @@
+{
+  "name": "Automated Nmap Security Triage & Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nmap-alert",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook Nmap Alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position":,
+      "webhookId": "nmap-security-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst target = body.target || 'Unknown Target';\nconst timestamp = body.timestamp || new Date().toISOString();\nconst changes = body.changes || [];\n\nconst formattedChanges = changes.map(c => {\n  const service = c.details?.service || 'unknown';\n  const product = c.details?.product || '';\n  const version = c.details?.version || '';\n  return `- [${c.type}] Port ${c.port}/${c.protocol} | Service: ${service} ${product} ${version}`.trim();\n}).join('\\n');\n\nreturn [{\n  json: {\n    target,\n    timestamp,\n    changes_count: changes.length,\n    summary_text: formattedChanges || 'No specific port changes parsed.'\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Format Scan Diff",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a Cybersecurity & Linux Infrastructure Analyst. Analyze the provided Nmap port scan changes. Briefly assess the security risk (Low, Medium, High, Critical) for each change and provide 2-3 actionable remediation steps (e.g., firewall rules via ufw/iptables or service hardening). Keep the response concise and formatted for a Telegram alert."
+            },
+            {
+              "content": "=Target Host: {{ $json.target }}\nTimestamp: {{ $json.timestamp }}\nDetected Changes ({{ $json.changes_count }}):\n{{ $json.summary_text }}"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "AI Security Triage",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚨 *Nmap Network Change Detected*\n\n*Target:* `{{ $('Format Scan Diff').item.json.target }}`\n*Changes:* {{ $('Format Scan Diff').item.json.changes_count }}\n\n*Raw Diff:*\n{{ $('Format Scan Diff').item.json.summary_text }}\n\n*AI Risk Assessment:*\n{{ $json.message.content }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [920, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Nmap Alert": {
+      "main": [
+        [
+          {
+            "node": "Format Scan Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Scan Diff": {
+      "main": [
+        [
+          {
+            "node": "AI Security Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Security Triage": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupIncluded": false
+  },
+  "tags": [
+    {
+      "name": "security"
+    },
+    {
+      "name": "nmap"
+    }
+  ]
+}
